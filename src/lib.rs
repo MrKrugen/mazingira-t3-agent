@@ -1,47 +1,26 @@
-//! z-tenant-flight v0.4.0 — Duffel flight booking showcase.
+//! z-mazingira-agent v0.1.0 — Mazingira on Mantle AI agent contract.
 //!
-//! Demonstrates the z-space tenant model:
-//!   - `search-offers`: calls Duffel offer search API inside the Enclave (no PII).
-//!   - `book-offer`: calls Duffel create-order API via the host's
-//!     `http-with-placeholders` interface. Passenger PII is NEVER passed in as
-//!     a contract argument: the contract templates `{{profile.<field>}}`
-//!     markers into the order body and the host resolves them from the calling
-//!     user's profile at dispatch time, so plaintext PII never enters WASM.
+//! Two functions:
+//!   - `price-check`: queries the Mazingira on Mantle backend for a recommended
+//!     price (no PII). Calls /api/agent, /api/secondary-market, /api/vendors.
+//!   - `verify-vendor-payout`: triggers a vendor payout SMS via SMSLeopard.
+//!     Vendor phone/mobile-money details are NEVER passed as contract arguments
+//!     — `{{profile.*}}` and `{{secret.*}}` markers are resolved host-side from
+//!     the calling user's profile, so plaintext PII never enters WASM.
 //!
-//! The Duffel API key is read from the z: KV map `secrets` (key:
-//! `duffel_api_key`). This map is created and populated by the tenant SDK
-//! before the contract runs. Only the booking ID and PNR cross the WIT
-//! boundary back to the caller.
-//!
-//! # Host-capability requirements
-//!
-//! Declare in manifest (access to a user's profile is gated by the on-chain
-//! agent delegation grant, not a per-field allowlist):
-//! ```json
-//! {
-//!   "host_capabilities": [
-//!     "kv_store", "logging", "tenant_context", "http", "http_with_placeholders"
-//!   ]
-//! }
-//! ```
-//!
-//! # Setup
-//!
-//! Before first use, the tenant SDK must create the `secrets` KV map and
-//! write the Duffel API key:
-//! ```text
-//! // Via the tenant SDK (before contract first use):
-//! z_sdk.kv("secrets").set("duffel_api_key", "duffel_test_your_key_here")
-//! ```
+//! The payout provider API key and secret are read from the z: KV map `secrets`
+//! (keys: `payout_api_key`, `payout_api_secret`, `sms_sender_id`), seeded by
+//! the tenant SDK before first use.
+
 #![warn(clippy::style, missing_debug_implementations)]
 #![cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 
 extern crate alloc;
 
-pub const CONTRACT_VERSION: &str = "0.4.1";
+pub const CONTRACT_VERSION: &str = "0.1.0";
 
 wit_bindgen::generate!({
-    world: "tenant-flight",
+    world: "mazingira-agent",
     path: "wit",
     additional_derives: [
         serde::Deserialize,
@@ -50,25 +29,71 @@ wit_bindgen::generate!({
     generate_all,
 });
 
-mod booking;
-mod search;
+mod payout;
+mod pricing;
+
+use serde::Deserialize;
 
 struct Component;
 
+#[derive(Debug, Deserialize)]
+struct PriceCheckInput {
+    token_id: u64,
+    category: alloc::string::String,
+    quantity_kg: f64,
+    region: alloc::string::String,
+    vendor_wallet_placeholder: alloc::string::String,
+}
+
+#[derive(Debug, Deserialize)]
+struct PayoutInput {
+    amount_mnt: f64,
+    token_id: u64,
+    product_category: alloc::string::String,
+    wallet_placeholder: alloc::string::String,
+    phone_placeholder: alloc::string::String,
+    name_placeholder: alloc::string::String,
+    api_key_placeholder: alloc::string::String,
+    api_secret_placeholder: alloc::string::String,
+    sender_id_placeholder: alloc::string::String,
+}
+
 #[cfg(target_arch = "wasm32")]
-impl exports::z::tenant_flight::contracts::Guest for Component {
-    fn search_offers(
-        req: exports::z::tenant_flight::contracts::GenericInput,
+impl exports::z::mazingira_agent::contracts::Guest for Component {
+    fn price_check(
+        req: exports::z::mazingira_agent::contracts::GenericInput,
     ) -> Result<alloc::vec::Vec<u8>, alloc::string::String> {
-        let input = req.input.ok_or("search-offers: missing input")?;
-        search::search_offers(&input)
+        let input = req.input.ok_or("price-check: missing input")?;
+        let parsed: PriceCheckInput =
+            serde_json::from_slice(&input).map_err(|e| alloc::format!("price-check: bad input: {e}"))?;
+
+        pricing::price_check(
+            parsed.token_id,
+            parsed.category,
+            parsed.quantity_kg,
+            parsed.region,
+            parsed.vendor_wallet_placeholder,
+        )
     }
 
-    fn book_offer(
-        req: exports::z::tenant_flight::contracts::GenericInput,
+    fn verify_vendor_payout(
+        req: exports::z::mazingira_agent::contracts::GenericInput,
     ) -> Result<alloc::vec::Vec<u8>, alloc::string::String> {
-        let input = req.input.ok_or("book-offer: missing input")?;
-        booking::book_offer(&input)
+        let input = req.input.ok_or("verify-vendor-payout: missing input")?;
+        let parsed: PayoutInput =
+            serde_json::from_slice(&input).map_err(|e| alloc::format!("verify-vendor-payout: bad input: {e}"))?;
+
+        payout::verify_vendor_payout(
+            parsed.amount_mnt,
+            parsed.token_id,
+            parsed.product_category,
+            parsed.wallet_placeholder,
+            parsed.phone_placeholder,
+            parsed.name_placeholder,
+            parsed.api_key_placeholder,
+            parsed.api_secret_placeholder,
+            parsed.sender_id_placeholder,
+        )
     }
 }
 
@@ -86,10 +111,5 @@ mod tests {
         for part in parts {
             assert!(part.parse::<u32>().is_ok(), "each part must be a number");
         }
-    }
-
-    #[test]
-    fn contract_version_is_v0_4_0() {
-        assert_eq!(CONTRACT_VERSION, "0.4.1");
     }
 }

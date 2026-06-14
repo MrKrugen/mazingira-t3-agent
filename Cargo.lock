@@ -318,8 +318,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "z-tenant-flight"
-version = "0.4.1"
+name = "z-mazingira-agent"
+version = "0.1.0"
 dependencies = [
  "hex",
  "serde",

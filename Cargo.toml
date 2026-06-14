@@ -1,8 +1,8 @@
 [package]
-name = "z-tenant-flight"
-version = "0.4.1"
+name = "z-mazingira-agent"
+version = "0.1.0"
 edition = "2021"
-description = "Duffel flight booking showcase for Trinity z-space tenants — HTTP search (no PII) + PII-safe booking via host:interfaces/http-with-placeholders"
+description = "Mazingira on Mantle AI agent — price-check + PII-safe vendor payout via host:interfaces/http-with-placeholders"
 license = "MIT"
 publish = false
 

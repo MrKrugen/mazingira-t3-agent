@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(del \"c:\\\\Users\\\\peter\\\\mazingira-t3-agent\\\\wit\\\\world.old.wit\")",
+      "PowerShell(cargo build --target wasm32-wasip2 --release 2>&1)",
+      "PowerShell(z --version 2>&1)",
+      "PowerShell(z-cli --version 2>&1)",
+      "PowerShell(npx zmij --version 2>&1)",
+      "PowerShell(pip show terminal3 2>&1)",
+      "PowerShell(pip3 show terminal3 2>&1)",
+      "PowerShell(python -m terminal3 --version 2>&1)",
+      "WebFetch(domain:docs.terminal3.io)",
+      "PowerShell(New-Item -ItemType Directory -Force \"c:\\\\Users\\\\peter\\\\mazingira-t3-agent\\\\scripts\")"
+    ]
+  }
+}

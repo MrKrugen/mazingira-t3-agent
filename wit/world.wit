@@ -1,55 +1,89 @@
-/// z-tenant-flight WIT world — Duffel flight booking showcase.
+/// z-mazingira-agent WIT world — Mazingira on Mantle AI agent.
 ///
 /// Imports required host capabilities:
 ///   - tenant-context:        tenant DID, cluster timestamp
 ///   - logging:               debug / info / error lines
-///   - kv-store:              reads the `secrets` map for the Duffel API key
-///   - http:                  Duffel offer SEARCH (carries no PII)
-///   - http-with-placeholders: Duffel order BOOKING — the body carries
-///                            `{{profile.<field>}}` markers the host resolves
-///                            from the calling user's profile at dispatch time,
-///                            so passenger PII never enters WASM memory.
-///
-/// Note: http requires the `Http` HostCapability and http-with-placeholders
-/// requires the `HttpWithPlaceholders` HostCapability, both granted at admit
-/// time. The Duffel API key is stored in the z: KV map `z:<tid>:secrets` under
-/// the key `duffel_api_key`. The contract builds the full map name at runtime
-/// using `tenant-context.tenant-did()`. The map is created and populated by the
-/// tenant SDK before the contract runs — no secret interface is needed.
-package z:tenant-flight@0.4.0;
+///   - kv-store:              reads the `secrets` map for API keys (SMSLeopard)
+///   - http:                  price-check against Mazingira backend (no PII)
+///   - http-with-placeholders: vendor payout → body carries {{profile.*}} and
+///                            {{secret.*}} markers the host resolves from the
+///                            calling user's profile at dispatch time, so vendor
+///                            PII (phone/wallet/name) never enters WASM memory.
+package z:mazingira-agent@0.1.0;
 
-world tenant-flight {
+world mazingira-agent {
     import host:tenant/tenant-context@1.0.0;
     import host:interfaces/logging@2.1.0;
     import host:interfaces/kv-store@2.1.0;
-    import host:interfaces/http@2.1.0;                    // search (no PII)
-    import host:interfaces/http-with-placeholders@2.1.0;  // booking (PII via placeholders)
+    import host:interfaces/http@2.1.0;
+    import host:interfaces/http-with-placeholders@2.1.0;
 
     export contracts;
 }
 
 interface contracts {
-    /// Standard 3-field envelope used by all contracts callable from the node.
-    /// `input`        — JSON-serialized request payload specific to the function.
-    /// `user-profile` — always None for tenant contracts (hardcoded at dispatch).
-    /// `context`      — JSON-serialized DynamicContext (node-minted, trusted).
     record generic-input {
         input:        option<list<u8>>,
         user-profile: option<list<u8>>,
         context:      option<list<u8>>,
     }
 
-    /// Search Duffel for available flights and return a list of offers.
-    /// Input  (JSON): { origin, destination, departure_date, cabin_class, adult_count }
-    /// Output (JSON): { offers: [{ id, total_amount, total_currency, expires_at }] }
-    search-offers: func(req: generic-input) -> result<list<u8>, string>;
+    /// Check a fair price for a green-inventory listing against Mazingira.
+    ///
+    /// Input (JSON): {
+    ///   "token_id": 3,
+    ///   "category": "biomass_briquettes",
+    ///   "quantity_kg": 100,
+    ///   "region": "kisumu",
+    ///   "vendor_wallet_placeholder": "{{profile.wallet_address}}"
+    /// }
+    ///
+    /// Output (JSON): {
+    ///   "token_id": 3,
+    ///   "product_name": "Biomass Briquettes – Nakuru Batch",
+    ///   "category": "biomass_briquettes",
+    ///   "price_per_unit_mnt": "see_ai_recommendation",
+    ///   "available_units": 0,
+    ///   "co2_saved_kg_per_unit": 0,
+    ///   "secondary_listing_count": 2,
+    ///   "lowest_secondary_price_mnt": "0.048",
+    ///   "vendor_verified": true,
+    ///   "vendor_name": "GreenEnergy Ltd",
+    ///   "market_signal": "high_demand",
+    ///   "ai_recommendation": "Competitive price. High demand in region...",
+    ///   "checked_at": "2026-06-14T00:00:00Z"
+    /// }
+    price-check: func(req: generic-input) -> result<list<u8>, string>;
 
-    /// Book the selected offer. Returns booking ID and PNR.
-    /// Input  (JSON): { offer_id, passenger_id, total_amount, total_currency }
-    /// Carries NO passenger PII: the contract templates `{{profile.<field>}}`
-    /// markers into the Duffel order body and the host resolves them from the
-    /// calling user's profile via http-with-placeholders. `passenger_id` is the
-    /// opaque Duffel-assigned id from search-offers (not PII).
-    /// Output (JSON): { id, pnr, status }
-    book-offer: func(req: generic-input) -> result<list<u8>, string>;
+    /// Verify vendor payout eligibility and send SMS notification.
+    ///
+    /// Input (JSON): {
+    ///   "amount_mnt": 0.05,
+    ///   "token_id": 3,
+    ///   "product_category": "Clean Energy",
+    ///   "wallet_placeholder": "{{profile.wallet_address}}",
+    ///   "phone_placeholder": "{{profile.phone_number}}",
+    ///   "name_placeholder": "{{profile.first_name}}",
+    ///   "api_key_placeholder": "{{secret.payout_api_key}}",
+    ///   "api_secret_placeholder": "{{secret.payout_api_secret}}",
+    ///   "sender_id_placeholder": "{{secret.sms_sender_id}}"
+    /// }
+    ///
+    /// Output (JSON): {
+    ///   "success": true,
+    ///   "vendor_verified": true,
+    ///   "vendor_name": "GreenEnergy Ltd",
+    ///   "storage_alerts": [],
+    ///   "sms_sent": true,
+    ///   "sms_message_id": "msg_abc123",
+    ///   "payout_channel": "SMSLeopard (sender: MAZINGIRA)",
+    ///   "reference": "MZG-3-50",
+    ///   "notes": "Vendor approved and notified. Sale of 0.05 MNT..."
+    /// }
+    ///
+    /// Carries NO vendor PII in the contract invocation — {{profile.*}} and
+    /// {{secret.*}} markers are resolved host-side inside the T3 TEE. The
+    /// vendor's phone, wallet, and name never appear in Rust source or in the
+    /// plaintext network request.
+    verify-vendor-payout: func(req: generic-input) -> result<list<u8>, string>;
 }

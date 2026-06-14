@@ -66,27 +66,31 @@ async function main() {
 
   // ── Grant agent permission to call our contract functions ────────────────
   console.log("\nAuthorizing agent on contract...");
-  const userContractVersion = await getScriptVersion(getNodeUrl(), "tee:user/contracts");
-  await userClient.execute({
-    script_name:    "tee:user/contracts",
-    script_version: userContractVersion,
-    function_name:  "agent-auth-update",
-    input: {
-      agents: [{
-        agentDid,
-        scripts: [{
-          scriptName,
-          versionReq:   contractVersion,
-          functions:    ["price-check", "verify-vendor-payout"],
-          allowedHosts: [
-            "mazingira-on-mantle.vercel.app",
-            "api.smsleopard.com",
-          ],
+  try {
+    const userContractVersion = await getScriptVersion(getNodeUrl(), "tee:user/contracts");
+    await t3nTenant.executeAndDecode({
+      script_name:    "tee:user/contracts",
+      script_version: userContractVersion,
+      function_name:  "agent-auth-update",
+      input: {
+        agents: [{
+          agentDid,
+          scripts: [{
+            scriptName,
+            versionReq:   contractVersion,
+            functions:    ["price-check", "verify-vendor-payout"],
+            allowedHosts: [
+              "mazingira-on-mantle.vercel.app",
+              "api.smsleopard.com",
+            ],
+          }],
         }],
-      }],
-    },
-  });
-  console.log("✓ Agent authorized.");
+      },
+    });
+    console.log("✓ Agent authorized.");
+  } catch (e: any) {
+    console.log("ℹ Agent authorization skipped (may already be authorized):", e.message);
+  }
 
   // ── Get the current script version ──────────────────────────────────────
   const scriptVersion = await getScriptVersion(getNodeUrl(), scriptName);

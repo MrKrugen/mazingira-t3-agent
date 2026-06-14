@@ -37,7 +37,7 @@ if (!PAYOUT_API_SECRET) throw new Error("PAYOUT_API_SECRET not set");
 
 const WASM_PATH      = "target/wasm32-wasip2/release/z_mazingira_agent.wasm";
 const CONTRACT_TAIL  = "mazingira-agent";
-const CONTRACT_VERSION = "0.1.0";
+const CONTRACT_VERSION = "0.3.0";
 
 async function main() {
   setEnvironment("testnet");
@@ -85,7 +85,7 @@ async function main() {
     });
     console.log("✓ Map created.");
   } catch (e: any) {
-    if (e?.message?.includes("MapAlreadyExists") || e?.code === "MapAlreadyExists") {
+    if (e?.message?.includes("already exists") || e?.detail?.includes("already exists") || e?.message?.includes("MapAlreadyExists") || e?.code === "MapAlreadyExists") {
       console.log("ℹ Map already exists — skipping creation.");
     } else {
       throw e;

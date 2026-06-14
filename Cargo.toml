@@ -1,6 +1,6 @@
 [package]
 name = "z-mazingira-agent"
-version = "0.1.0"
+version = "0.3.0"
 edition = "2021"
 description = "Mazingira on Mantle AI agent — price-check + PII-safe vendor payout via host:interfaces/http-with-placeholders"
 license = "MIT"

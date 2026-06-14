@@ -37,7 +37,7 @@ if (!PAYOUT_API_SECRET) throw new Error("PAYOUT_API_SECRET not set");
 
 const WASM_PATH      = "target/wasm32-wasip2/release/z_mazingira_agent.wasm";
 const CONTRACT_TAIL  = "mazingira-agent";
-const CONTRACT_VERSION = "0.3.0";
+const CONTRACT_VERSION = "0.3.1";
 
 async function main() {
   setEnvironment("testnet");

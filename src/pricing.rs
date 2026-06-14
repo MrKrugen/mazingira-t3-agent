@@ -30,7 +30,7 @@ use serde::{Deserialize, Serialize};
 
 /// Base URL for all Mazingira on Mantle API calls.
 /// Points to the live Vercel deployment — no mock needed.
-const MAZINGIRA_BASE: &str = "https://mazingira-on-mantle.vercel.app";
+const MAZINGIRA_BASE: &str = "https://mazingira-on-mantle-api.vercel.app";
 
 // ── Request / Response types ────────────────────────────────────────────────
 

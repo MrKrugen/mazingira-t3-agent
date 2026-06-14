@@ -80,7 +80,7 @@ async function main() {
             versionReq:   contractVersion,
             functions:    ["price-check", "verify-vendor-payout"],
             allowedHosts: [
-              "mazingira-on-mantle.vercel.app",
+              "mazingira-on-mantle-api.vercel.app",
               "api.smsleopard.com",
             ],
           }],

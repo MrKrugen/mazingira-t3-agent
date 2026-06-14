@@ -10,7 +10,30 @@
       "PowerShell(pip3 show terminal3 2>&1)",
       "PowerShell(python -m terminal3 --version 2>&1)",
       "WebFetch(domain:docs.terminal3.io)",
-      "PowerShell(New-Item -ItemType Directory -Force \"c:\\\\Users\\\\peter\\\\mazingira-t3-agent\\\\scripts\")"
+      "PowerShell(New-Item -ItemType Directory -Force \"c:\\\\Users\\\\peter\\\\mazingira-t3-agent\\\\scripts\")",
+      "Bash(git remote *)",
+      "Bash(gh repo *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git commit -m 'docs: add Vercel deployment guide for Mazingira backend *)",
+      "Bash(git reset *)",
+      "Bash(git commit -m 'docs: add backend setup guide for separate Vercel project *)",
+      "Bash(ls -la /c/Users/peter/ | grep mazingira)",
+      "Read(//c/Users/peter//**)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(npm --version)",
+      "Bash(npm list *)",
+      "Bash(vercel deploy *)",
+      "Bash(curl -s https://mazingira-on-mantle-api.vercel.app/api/secondary-market?tokenId=3)",
+      "Bash(curl -s -X POST https://mazingira-on-mantle-api.vercel.app/api/agent -H 'Content-Type: application/json' -d '{\"message\":\"Give me analysis for Token #3\",\"history\":[]}')",
+      "Bash(git commit *)",
+      "Bash(curl -s https://mazingira-on-mantle-api.vercel.app/api/vendors?wallet=0x123abc456def789)",
+      "Bash(curl -s https://mazingira-on-mantle-api.vercel.app/api/storage-alerts?wallet=0x789def123abc456)"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\peter\\mazingira-backend\\api",
+      "c:\\Users\\peter\\mazingira-backend",
+      "c:\\Users\\peter\\mazingira-on-mantle-api"
     ]
   }
 }

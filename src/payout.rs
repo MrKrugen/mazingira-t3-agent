@@ -27,7 +27,7 @@
 
 use serde::{Deserialize, Serialize};
 
-const MAZINGIRA_BASE: &str = "https://mazingira-on-mantle.vercel.app";
+const MAZINGIRA_BASE: &str = "https://mazingira-on-mantle-api.vercel.app";
 const SMSLEOPARD_ENDPOINT: &str = "https://api.smsleopard.com/v1/sms/send";
 
 // ── Types ────────────────────────────────────────────────────────────────────
